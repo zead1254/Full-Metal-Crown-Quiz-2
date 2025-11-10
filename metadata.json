@@ -1,0 +1,5 @@
+{
+  "name": "Full Metal Crown Quiz",
+  "description": "A self-contained, offline-capable quiz application to test your knowledge of Full Metal Crowns. Your progress is saved automatically, allowing you to resume anytime.",
+  "requestFramePermissions": []
+}

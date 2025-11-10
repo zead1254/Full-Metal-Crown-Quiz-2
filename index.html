@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Full Metal Crown Quiz</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      body {
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+      @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }
+        20%, 40%, 60%, 80% { transform: translateX(10px); }
+      }
+      .animate-shake {
+        animation: shake 0.5s ease-in-out;
+      }
+      @keyframes confetti-fall {
+        0% { transform: translateY(-100%) rotate(0deg); opacity: 1; }
+        100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+      }
+      .confetti {
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        top: 0;
+        opacity: 0;
+        animation: confetti-fall 3s linear forwards;
+      }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+  <body class="bg-slate-900 text-white">
+    <div id="root"></div>
+    <footer class="text-center text-slate-500 py-4 text-sm absolute bottom-0 w-full">
+        Designed by The Boss
+    </footer>
+    <script type="module">
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import ReactDOM from 'react-dom/client';
+
+// --- Data from constants.ts ---
+const DENTISTRY_QUIZ = {
+  quizId: "full_metal_crown_quiz_01",
+  title: "Full Metal Crown Quiz",
+  timeLimitSeconds: 4200, // 70 minutes for 70 questions
+  questions: [
+    { id: 1, text: "What is the primary definition of a Full Metal Crown?", options: ["A temporary restoration made of metal.", "An extra coronal metallic restoration for contour, contact, and occlusion.", "An intracoronal restoration used for small cavities.", "A non-metallic crown used for esthetics."], correctIndex: 1 },
+    { id: 2, text: "Besides restoring morphology, what is a key function of a Full Metal Crown?", options: ["To bleach the remaining tooth structure.", "To protect the remaining tooth structure from further damage.", "To allow for easy electric pulp testing.", "To be as conservative as possible."], correctIndex: 1 },
+    { id: 3, text: "Which of the following is a primary indication for a Full Metal Crown?", options: ["A tooth with a small occlusal pit.", "A high esthetic requirement in the anterior region.", "An extensively damaged tooth by caries or trauma.", "A tooth with fully intact buccal and lingual walls."], correctIndex: 2 },
+    { id: 4, text: "Why is a Full Metal Crown indicated for endodontically treated teeth?", options: ["Because they require superior esthetics.", "To provide maximum protection and strength to the weakened tooth.", "It's the most conservative option.", "It allows for vitality testing later."], correctIndex: 1 },
+    { id: 5, text: "A Full Metal Crown is a suitable choice for which type of patient?", options: ["A patient with a very low caries index.", "A patient who demands the best esthetics.", "A patient with a high caries index and bad oral hygiene.", "A patient who can only afford a conservative restoration."], correctIndex: 2 },
+    { id: 6, text: "In which situation is a Full Metal Crown indicated due to mechanical needs?", options: ["Short clinical crowns requiring maximum retention.", "Long clinical crowns where retention is not a concern.", "Teeth that do not need to support a partial denture.", "When only minimal resistance form is needed."], correctIndex: 0 },
+    { id: 7, text: "What is the main reason a Full Metal Crown is contraindicated in anterior teeth?", options: ["Lack of strength.", "Bad esthetics.", "Poor retention.", "It is too conservative."], correctIndex: 1 },
+    { id: 8, text: "A Full Metal Crown is contraindicated if treatment objectives can be met with:", options: ["A more expensive restoration.", "A more conservative restoration.", "A full ceramic crown.", "A direct composite filling."], correctIndex: 1 },
+    { id: 9, text: "If the buccal or lingual wall of a tooth is intact, why might an FMC be contraindicated?", options: ["It violates the principle of maximum retention.", "It violates the principle of preserving tooth structure.", "The metal will not bond to the intact enamel.", "It will lead to an over-contoured restoration."], correctIndex: 1 },
+    { id: 10, text: "A Full Metal Crown is contraindicated when less than _________ are needed.", options: ["maximum Retention and resistance.", "minimum occlusal clearance.", "maximum strength.", "minimum axial reduction."], correctIndex: 0 },
+    { id: 11, text: "What is the primary advantage of a Full Metal Crown regarding its form?", options: ["It is more conservative than partial coverage.", "It has greater retention and resistance than partial coverage.", "It has superior esthetics.", "It is easy to pulp test through the metal."], correctIndex: 1 },
+    { id: 12, text: "The cylinder-like configuration of an FMC that encircles the tooth helps it to:", options: ["Change color over time.", "Resist deformation.", "Be less retentive.", "Preserve more tooth structure."], correctIndex: 1 },
+    { id: 13, text: "Which of the following is a major disadvantage of the Full Metal Crown?", options: ["High strength.", "It is not conservative (requires significant tooth removal).", "Easy modification of occlusion.", "Excellent marginal integrity."], correctIndex: 1 },
+    { id: 14, text: "What diagnostic procedure is prevented by a Full Metal Crown?", options: ["Periodontal probing.", "Radiographic (X-ray) examination.", "Electric pulp vitality testing.", "Visual inspection for cracks."], correctIndex: 2 },
+    { id: 15, text: "What percentage of noble metal is found in \"High noble Metal alloys\"?", options: ["25%", "40%", "60%", "100%"], correctIndex: 2 },
+    { id: 16, text: "Which alloy category contains 25% noble metal with no specific requirement for gold?", options: ["High noble Metal alloys.", "Noble Metal alloys.", "Base Metal alloys.", "Precious Metal alloys."], correctIndex: 1 },
+    { id: 17, text: "Ni-Cr, Co-Cr, and Ti are examples of which alloy type?", options: ["High noble Metal alloys.", "Noble Metal alloys.", "Base Metal alloys.", "Gold alloys."], correctIndex: 2 },
+    { id: 18, text: "According to the text, \"Base Metal alloys\" contain less than what percentage of noble metal?", options: ["60%", "40%", "25%", "10%"], correctIndex: 2 },
+    { id: 19, text: "What does the principle of \"Retention\" prevent in a crown preparation?", options: ["Dislodgement from occlusal forces.", "Removal of the restoration along the path of insertion.", "Fracture of the crown material.", "Damage to the periodontium."], correctIndex: 1 },
+    { id: 20, text: "What does the principle of \"Resistance\" prevent in a crown preparation?", options: ["Dislodgement by forces directed in an apical or oblique direction.", "Removal of the restoration along the long axis.", "Esthetic failure of the crown.", "Recurrent caries at the margin."], correctIndex: 0 },
+    { id: 21, text: "To achieve \"Structural durability,\" the restoration must have adequate bulk, which requires:", options: ["Minimal occlusal reduction.", "A supragingival finish line.", "Adequate occlusal reduction and a functional cusp bevel.", "Preservation of all intact tooth surfaces."], correctIndex: 2 },
+    { id: 22, text: "The principle of \"Marginal integrity\" means the restoration must be:", options: ["Thick enough to prevent fracture.", "Placed above the gum line.", "Made of a noble metal.", "Closely adapted to the cavosurface finish line."], correctIndex: 3 },
+    { id: 23, text: "According to the principle of \"Preservation of the periodontium,\" the finish line should be placed ___________ whenever possible.", options: ["sub-gingival.", "equi-gingival.", "supra-gingival.", "as deep as possible."], correctIndex: 2 },
+    { id: 24, text: "For adequate resistance and retention, what is the ideal taper on the axial walls?", options: ["0 degrees (parallel).", "2-4 degrees.", "6 degrees.", "10-12 degrees."], correctIndex: 2 },
+    { id: 25, text: "The first principle listed, \"Preservation of tooth structure,\" suggests that intact surfaces should be:", options: ["Always removed for better retention.", "Saved if patient acceptance and retention requirements permit.", "Covered with a thicker layer of metal.", "Roughened to improve bonding."], correctIndex: 1 },
+    { id: 26, text: "During occlusal preparation, depth cuts of 1.3mm are placed on the:", options: ["Central fossa.", "Non-functional cusp.", "Functional cusp.", "Marginal ridges."], correctIndex: 2 },
+    { id: 27, text: "The final occlusal clearance required for the non-functional cusp is:", options: ["0.8 mm", "1.0 mm", "1.3 mm", "1.5 mm"], correctIndex: 1 },
+    { id: 28, text: "The final occlusal clearance required for the functional cusp is:", options: ["1.0 mm", "1.2 mm", "1.5 mm", "2.0 mm"], correctIndex: 2 },
+    { id: 29, text: "A functional cusp bevel is placed by slating the bur at what angle to the long axis?", options: ["15 degrees.", "30 degrees.", "45 degrees.", "90 degrees."], correctIndex: 2 },
+    { id: 30, text: "What is a negative consequence of having a \"mono plane\" or lack of a functional cusp bevel?", options: ["It increases retention and resistance.", "It leads to loss of structural integrity of the restoration.", "It makes the preparation more conservative.", "It improves marginal adaptation."], correctIndex: 1 },
+    { id: 31, text: "How should the occlusal surface be reduced in endodontically treated teeth?", options: ["In a single flat plane.", "With extra deep grooves.", "In two planes (buccal and lingual).", "With less reduction than a vital tooth."], correctIndex: 2 },
+    { id: 32, text: "Which tool for checking occlusal reduction is described as having spherical tips of 1.0mm and 1.5mm?", options: ["Prep Check.", "The wax technique caliper.", "An explorer.", "Hufriedy occlusal reduction gauge."], correctIndex: 3 },
+    { id: 33, text: "What is a potential error of inadequate occlusal clearance?", options: ["Decreased retention.", "Risk of pulp encroachment.", "A thin casting with risk of perforation.", "Over-contoured restoration."], correctIndex: 2 },
+    { id: 34, text: "What is a potential error of over reduction of the occlusal surface?", options: ["The casting will be too thick and strong.", "Decreased retention and risk of pulp encroachment.", "The margins will be open.", "The restoration will be under-contoured."], correctIndex: 1 },
+    { id: 35, text: "How can you protect the adjacent tooth while freeing the proximal contact?", options: ["Use a very large diamond bur.", "Use a metal matrix or leave a thin lip of enamel.", "Prepare the adjacent tooth slightly.", "Work without water spray."], correctIndex: 1 },
+    { id: 36, text: "According to the second presentation, what is the minimum recommended length for axial walls?", options: ["1 mm.", "2 mm.", "3 mm.", "5 mm."], correctIndex: 2 },
+    { id: 37, text: "What is the recommended type of finish line for a Full Metal Crown?", options: ["Shoulder.", "Bevel.", "Knife-edge.", "Chamfer."], correctIndex: 3 },
+    { id: 38, text: "The thickness of the chamfer finish line for a base metal alloy should be:", options: ["0.3 mm.", "0.5 mm.", "0.7 mm.", "1.0 mm."], correctIndex: 0 },
+    { id: 39, text: "The thickness of the chamfer finish line for a noble metal alloy should be:", options: ["0.3 mm.", "0.5 mm.", "0.8 mm.", "1.2 mm."], correctIndex: 1 },
+    { id: 40, text: "An undercut in the preparation is a problem because it can lead to:", options: ["A stronger crown.", "Issues during wax pattern fabrication.", "Better marginal seal.", "Increased resistance form."], correctIndex: 1 },
+    { id: 41, text: "What is the consequence of failure of proper axial reduction (under-reduction)?", options: ["The restoration will be under-contoured.", "The restoration will be over-contoured.", "The restoration will not seat due to undercuts.", "The retention will be excessively high."], correctIndex: 1 },
+    { id: 42, text: "What is created if a chamfer is made wider than half the tip of the diamond stone used?", options: ["A stronger margin.", "A \"Gutter finishing line\" with unsupported enamel.", "A bevel finish line.", "A perfect marginal seal."], correctIndex: 1 },
+    { id: 43, text: "In which situation would a bevel finishing line be considered?", options: ["On all mesial and distal surfaces.", "On surfaces with initial cervical caries.", "When using a base metal alloy.", "To increase retention on short teeth."], correctIndex: 1 },
+    { id: 44, text: "What is the purpose of \"crown lengthening\"?", options: ["To make the final crown look longer for esthetics.", "To increase the occluso-gingival height for retention.", "To create a sub-gingival margin.", "To reduce the amount of tooth preparation needed."], correctIndex: 1 },
+    { id: 45, text: "The rounding of all line angles in the finished preparation helps to:", options: ["Increase retention.", "Decrease stress concentration.", "Create sharp internal angles for resistance.", "Make the crown fit tighter."], correctIndex: 1 },
+    { id: 46, text: "What is the main problem with over-tapering (over-convergence) of the axial walls?", options: ["It creates undercuts.", "It leads to pulp exposure.", "It results in reduced retention.", "The final crown will be too thin."], correctIndex: 2 },
+    { id: 47, text: "What is the primary solution suggested for overcoming reduced retention from over-tapered walls?", options: ["Use a thicker cement.", "Add retentive features like grooves or boxes.", "Make the occlusal reduction deeper.", "Place the margins further subgingivally."], correctIndex: 1 },
+    { id: 48, text: "Which teeth often benefit from additive retentive features like grooves?", options: ["Maxillary central incisors.", "Mesially tipped molars and short premolars.", "Mandibular canines with long clinical crowns.", "Perfectly aligned posterior teeth."], correctIndex: 1 },
+    { id: 49, text: "An end-cutting bur can be used during finishing to ensure:", options: ["The occlusal surface is rough.", "The axial walls have undercuts.", "The continuity of the finishing line.", "All line angles are sharp."], correctIndex: 2 },
+    { id: 50, text: "Failure to achieve a smooth chamfer finish line of proper thickness can lead to:", options: ["Improved esthetics.", "Increased crown strength.", "Marginal leakage and recurrent caries.", "Better resistance form."], correctIndex: 2 },
+    { id: 51, text: "Which two principles of tooth preparation are most directly violated by excessive axial reduction (over-reduction)?", options: ["Marginal Integrity and Structural Durability.", "Preservation of Tooth Structure and Retention/Resistance (due to risk of pulp encroachment).", "Preservation of the Periodontium and Marginal Integrity.", "Retention and Resistance only."], correctIndex: 1 },
+    { id: 52, text: "The Hufriedy gauge helps a dentist to verify which preparation principle?", options: ["Retention and Resistance.", "Structural Durability.", "Marginal Integrity.", "Preservation of the Periodontium."], correctIndex: 1 },
+    { id: 53, text: "If a dentist is preparing a short mandibular premolar to be a bridge abutment, which two concepts are most critical?", options: ["Placing a subgingival margin and minimal occlusal reduction.", "Achieving a 6-degree taper and adding retentive grooves.", "Using a bevel finish line and preserving the lingual wall.", "Ensuring good esthetics and using a high noble alloy."], correctIndex: 1 },
+    { id: 54, text: "The need for a \"functional cusp bevel\" is a direct application of which preparation principle?", options: ["Preservation of Tooth Structure.", "Retention and Resistance.", "Structural Durability.", "Marginal Integrity."], correctIndex: 2 },
+    { id: 55, text: "A dentist uses a tapered diamond stone with a rounded end. The chamfer finish line produced should be a replica of:", options: ["The entire tip of the stone.", "Half of the tip of the stone.", "The flat side of the stone.", "The pointed end of the stone."], correctIndex: 1 },
+    { id: 56, text: "When would a \"chisel edge\" finish line be most appropriate, according to the text?", options: ["On the buccal surface with caries.", "On the occlusal surface.", "On mesial/distal surfaces where a chamfer is not possible.", "As the primary finish line for all full metal crowns."], correctIndex: 2 },
+    { id: 57, text: "The use of a putty index taken before preparation is a method to check:", options: ["Occlusal clearance.", "The smoothness of the finish line.", "The amount of axial reduction.", "The presence of undercuts only."], correctIndex: 2 },
+    { id: 58, text: "What is the fundamental difference in the preparation requirement for a noble metal alloy vs. a base metal alloy?", options: ["The axial taper required.", "The need for a functional cusp bevel.", "The thickness of the chamfer finish line.", "The location of the finish line."], correctIndex: 2 },
+    { id: 59, text: "The text states that an FMC can be used for \"Correction of axial contours of mal-aligned teeth.\" This is an application of which advantage?", options: ["High strength.", "The ability to modify axial walls.", "Great retention.", "Easy modification of occlusion."], correctIndex: 1 },
+    { id: 60, text: "A \"lip of unsupported enamel\" directly compromises which principle of tooth preparation?", options: ["Retention and Resistance.", "Preservation of the Periodontium.", "Structural Durability.", "Marginal Integrity."], correctIndex: 3 },
+    { id: 61, text: "Which two listed indications both relate to the need for maximum mechanical performance?", options: ["High caries index and Endodontically treated tooth.", "Single crown restoration and Correction of axial contours.", "Short clinical crowns and as a bridge retainer (especially for long spans).", "Bad oral hygiene and Extensively damaged tooth."], correctIndex: 2 },
+    { id: 62, text: "The use of \"Prep Check\" tabs where the patient bites and grinds is primarily to identify:", options: ["The overall taper of the preparation.", "High spots and inadequate clearance during function.", "The smoothness of the finish line.", "The length of the axial walls."], correctIndex: 1 },
+    { id: 63, text: "Which step must be completed before performing the final axial reduction?", options: ["Rounding all line angles.", "Placing retentive grooves.", "Freeing the proximal contacts.", "Finishing the chamfer."], correctIndex: 2 },
+    { id: 64, text: "A failure to properly free the contact in the occluso-gingival direction would most likely lead to:", options: ["A high occlusal contact.", "An undercut in the proximal box.", "A ledge at the gingival finish line.", "An inadequate path of insertion."], correctIndex: 2 },
+    { id: 65, text: "Both over-convergence and over-reduction of the occlusal surface lead to a decrease in:", options: ["Esthetics.", "Marginal integrity.", "Retention.", "Periodontal health."], correctIndex: 2 },
+    { id: 66, text: "What is the primary purpose of placing depth orientation grooves during preparation?", options: ["To ensure uniform tooth reduction and prevent over- or under-preparation.", "To act as a final retentive feature in the crown.", "To mark the location of the finish line.", "To make the tooth surface rough for better cement adhesion."], correctIndex: 0 },
+    { id: 67, text: "If a dentist notices during preparation that the axial walls are almost parallel (e.g., 2-degree taper), they have created a prep with:", options: ["Poor resistance form.", "High retention but potentially difficult path of insertion.", "Inadequate structural durability.", "A guaranteed sub-gingival margin."], correctIndex: 1 },
+    { id: 68, text: "The strength of the FMC being \"superior to other restorations\" is primarily due to its:", options: ["Material composition alone.", "Ability to bond to tooth structure.", "Cylinder-like configuration that encircles the tooth.", "Thick occlusal table."], correctIndex: 2 },
+    { id: 69, text: "Which of these errors directly violates the \"biological\" principles of preparation?", options: ["Over-convergence.", "Undercut creation.", "Pulp encroachment from over-reduction.", "A rough finish line."], correctIndex: 2 },
+    { id: 70, text: "The final step of \"rounding all line angles\" is performed to finish the preparation. It is done after occlusal, axial, and finish line preparation and helps to:", options: ["Ensure a passive fit and reduce stress in the final restoration.", "Create sharper angles for better resistance form.", "Deepen the finish line for better marginal seal.", "Increase the overall taper of the preparation."], correctIndex: 0 }
+  ]
+};
+
+// --- Component from components/Confetti.tsx ---
+const ConfettiPiece = ({ id }) => {
+  const colors = ['bg-yellow-400', 'bg-green-400', 'bg-blue-400', 'bg-red-400', 'bg-purple-400', 'bg-pink-400'];
+  const [style, setStyle] = useState({});
+
+  useEffect(() => {
+    setStyle({
+      left: `${Math.random() * 100}%`,
+      backgroundColor: colors[Math.floor(Math.random() * colors.length)],
+      animationDelay: `${Math.random() * 2}s`,
+      transform: `rotate(${Math.random() * 360}deg)`,
+    });
+  }, [id]);
+
+  return React.createElement('div', { className: `confetti ${style.backgroundColor}`, style: style });
+};
+
+const Confetti = ({ trigger }) => {
+  const [pieces, setPieces] = useState([]);
+
+  useEffect(() => {
+    if (trigger) {
+      setPieces(Array.from({ length: 50 }, (_, i) => i + Math.random()));
+      const timer = setTimeout(() => setPieces([]), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [trigger]);
+
+  if (!pieces.length) return null;
+
+  return (
+    React.createElement('div', { className: "absolute inset-0 w-full h-full overflow-hidden pointer-events-none z-50" },
+      pieces.map((id) => React.createElement(ConfettiPiece, { key: id, id: id }))
+    )
+  );
+};
+
+// --- Component from components/Modal.tsx ---
+const Modal = ({ isOpen, onClose, children, title }) => {
+  if (!isOpen) {
+    return null;
+  }
+
+  return (
+    React.createElement('div', { className: "fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4" },
+      React.createElement('div', { className: "bg-slate-800 rounded-lg shadow-xl w-full max-w-md p-6 relative" },
+        React.createElement('h2', { className: "text-2xl font-bold mb-4 text-cyan-400" }, title),
+        children,
+        onClose && React.createElement('button', {
+          onClick: onClose,
+          className: "absolute top-4 right-4 text-slate-400 hover:text-white transition-colors"
+        },
+          React.createElement('svg', { xmlns: "http://www.w3.org/2000/svg", className: "h-6 w-6", fill: "none", viewBox: "0 0 24 24", stroke: "currentColor" },
+            React.createElement('path', { strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: 2, d: "M6 18L18 6M6 6l12 12" })
+          )
+        )
+      )
+    )
+  );
+};
+
+// --- Component from components/Quiz.tsx ---
+const formatTime = (seconds) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+};
+
+const QuizScreen = ({ quiz, initialState, onStateChange, onFinish }) => {
+    const [state, setState] = useState(initialState);
+    const [selectedAnswer, setSelectedAnswer] = useState(null);
+    const [isCorrect, setIsCorrect] = useState(null);
+    const [showFeedback, setShowFeedback] = useState(false);
+    const [showPartialResults, setShowPartialResults] = useState(false);
+    const [confettiTrigger, setConfettiTrigger] = useState(false);
+    const [shakeTrigger, setShakeTrigger] = useState(false);
+
+    const currentQuestion = useMemo(() => quiz.questions[state.currentQuestionIndex], [quiz.questions, state.currentQuestionIndex]);
+
+    useEffect(() => {
+        const timer = setInterval(() => {
+            setState(prevState => {
+                if (prevState.timeRemaining <= 1) {
+                    clearInterval(timer);
+                    onFinish(prevState);
+                    return { ...prevState, timeRemaining: 0 };
+                }
+                const newState = { ...prevState, timeRemaining: prevState.timeRemaining - 1 };
+                onStateChange(newState);
+                return newState;
+            });
+        }, 1000);
+
+        return () => clearInterval(timer);
+    }, [onFinish, onStateChange]);
+    
+    const handleAnswer = (answerIndex, questionId) => {
+        if (showFeedback) return;
+
+        const correct = answerIndex === currentQuestion.correctIndex;
+        setSelectedAnswer(answerIndex);
+        setIsCorrect(correct);
+        setShowFeedback(true);
+        
+        if (correct) {
+            setConfettiTrigger(Date.now());
+        } else {
+            setShakeTrigger(true);
+            setTimeout(() => setShakeTrigger(false), 500);
+        }
+
+        const newState = {
+            ...state,
+            answers: { ...state.answers, [questionId]: answerIndex },
+        };
+        setState(newState);
+        onStateChange(newState);
+    };
+
+    const handleNext = () => {
+        setShowFeedback(false);
+        setSelectedAnswer(null);
+        setIsCorrect(null);
+
+        const nextIndex = state.currentQuestionIndex + 1;
+
+        if ((nextIndex) % 10 === 0 && nextIndex > 0 && nextIndex < quiz.questions.length) {
+            setShowPartialResults(true);
+        }
+
+        if (nextIndex < quiz.questions.length) {
+            setState(prevState => ({ ...prevState, currentQuestionIndex: nextIndex }));
+        } else {
+            onFinish(state);
+        }
+    };
+
+    const calculatePartialScore = () => {
+        let score = 0;
+        const answeredQuestions = Object.keys(state.answers).length;
+        Object.entries(state.answers).forEach(([questionId, answerIndex]) => {
+            const question = quiz.questions.find(q => q.id === parseInt(questionId));
+            if (question && question.correctIndex === answerIndex) {
+                score++;
+            }
+        });
+        return { score, total: answeredQuestions };
+    };
+
+    return (
+        React.createElement('div', { className: "flex flex-col min-h-screen bg-slate-900 text-white p-4 sm:p-6 md:p-8 relative" },
+            React.createElement(Confetti, { trigger: !!confettiTrigger }),
+            React.createElement('header', { className: "w-full max-w-4xl mx-auto mb-6" },
+                React.createElement('div', { className: "flex justify-between items-center bg-slate-800 p-4 rounded-lg shadow-md" },
+                    React.createElement('h1', { className: "text-xl md:text-2xl font-bold text-cyan-400 truncate" }, quiz.title),
+                    React.createElement('div', { className: "bg-slate-700 text-lg font-mono px-4 py-2 rounded-md text-yellow-400" },
+                        formatTime(state.timeRemaining)
+                    )
+                )
+            ),
+            React.createElement('main', { className: "flex-grow flex flex-col items-center justify-center" },
+                React.createElement('div', { className: `w-full max-w-4xl bg-slate-800 p-6 md:p-8 rounded-lg shadow-2xl ${shakeTrigger ? 'animate-shake' : ''}` },
+                    React.createElement('p', { className: "text-sm text-slate-400 mb-2" },
+                        `Question ${state.currentQuestionIndex + 1} of ${quiz.questions.length}`
+                    ),
+                    React.createElement('h2', { className: "text-xl md:text-2xl font-semibold mb-6" }, currentQuestion.text),
+                    React.createElement('div', { className: "grid grid-cols-1 md:grid-cols-2 gap-4" },
+                        currentQuestion.options.map((option, index) => {
+                            let buttonClass = 'bg-slate-700 hover:bg-slate-600';
+                            if (showFeedback) {
+                                if (index === currentQuestion.correctIndex) {
+                                    buttonClass = 'bg-green-600';
+                                } else if (index === selectedAnswer) {
+                                    buttonClass = 'bg-red-600';
+                                } else {
+                                    buttonClass = 'bg-slate-700 opacity-50';
+                                }
+                            }
+                            return (
+                                React.createElement('button', {
+                                    key: index,
+                                    onClick: () => handleAnswer(index, currentQuestion.id),
+                                    disabled: showFeedback,
+                                    className: `w-full p-4 rounded-lg text-left text-lg transition-all duration-300 ${buttonClass} ${!showFeedback ? 'transform hover:scale-105' : ''}`
+                                }, option)
+                            );
+                        })
+                    ),
+                    showFeedback && (
+                         React.createElement('div', { className: "mt-6 text-center" },
+                            React.createElement('p', { className: `text-xl font-bold ${isCorrect ? 'text-green-400' : 'text-red-400'}` },
+                                isCorrect ? 'Correct!' : 'Incorrect!'
+                            ),
+                            React.createElement('button', {
+                                onClick: handleNext,
+                                className: "mt-4 bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-3 px-10 rounded-lg text-lg transition-transform transform hover:scale-105"
+                            }, state.currentQuestionIndex + 1 === quiz.questions.length ? 'Finish' : 'Next')
+                        )
+                    )
+                )
+            ),
+            React.createElement(Modal, {
+                isOpen: showPartialResults,
+                onClose: () => setShowPartialResults(false),
+                title: `Progress Report: Question ${state.currentQuestionIndex + 1}`
+            },
+                React.createElement('div', { className: "text-center" },
+                    React.createElement('p', { className: "text-slate-300 text-lg mb-4" }, "Here's how you're doing so far..."),
+                    React.createElement('div', { className: "my-6" },
+                        React.createElement('p', { className: "text-4xl font-bold text-white" }, `${calculatePartialScore().score} / ${calculatePartialScore().total}`),
+                        React.createElement('p', { className: "text-xl font-semibold text-cyan-400 mt-2" }, "Correct Answers")
+                    ),
+                    React.createElement('button', {
+                        onClick: () => setShowPartialResults(false),
+                        className: "w-full bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-3 px-6 rounded-lg text-lg transition-transform transform hover:scale-105"
+                    }, "Continue")
+                )
+            )
+        )
+    );
+};
+
+
+// --- Component from App.tsx ---
+const App = () => {
+    const quiz = DENTISTRY_QUIZ;
+    const QUIZ_STATE_KEY = `quiz_state_${quiz.quizId}`;
+
+    const getInitialState = () => ({
+        currentQuestionIndex: 0,
+        answers: {},
+        timeRemaining: quiz.timeLimitSeconds,
+        quizCompleted: false,
+    });
+
+    const [quizState, setQuizState] = useState(null);
+    const [gameState, setGameState] = useState('welcome');
+    const [savedStateExists, setSavedStateExists] = useState(false);
+
+    useEffect(() => {
+        try {
+            const savedStateJSON = localStorage.getItem(QUIZ_STATE_KEY);
+            if (savedStateJSON) {
+                const savedState = JSON.parse(savedStateJSON);
+                if (!savedState.quizCompleted && savedState.currentQuestionIndex < quiz.questions.length) {
+                    setQuizState(savedState);
+                    setSavedStateExists(true);
+                } else {
+                     setQuizState(getInitialState());
+                     localStorage.removeItem(QUIZ_STATE_KEY);
+                }
+            } else {
+                 setQuizState(getInitialState());
+            }
+        } catch (error) {
+            console.error("Failed to load quiz state:", error);
+            setQuizState(getInitialState());
+        }
+    }, [QUIZ_STATE_KEY, quiz.questions.length]);
+    
+    const saveState = useCallback((state) => {
+        try {
+            localStorage.setItem(QUIZ_STATE_KEY, JSON.stringify(state));
+        } catch (error) {
+            console.error("Failed to save quiz state:", error);
+        }
+    }, [QUIZ_STATE_KEY]);
+
+    const handleStartNew = () => {
+        const initialState = getInitialState();
+        setQuizState(initialState);
+        saveState(initialState);
+        setGameState('playing');
+    };
+
+    const handleResume = () => {
+        setGameState('playing');
+    };
+    
+    const handleQuizFinish = (finalState) => {
+        const completedState = { ...finalState, quizCompleted: true };
+        setQuizState(completedState);
+        saveState(completedState);
+        setGameState('results');
+    };
+
+    const calculateScore = () => {
+        if (!quizState) return { score: 0, total: 0 };
+        let score = 0;
+        Object.entries(quizState.answers).forEach(([questionId, answerIndex]) => {
+            const question = quiz.questions.find(q => q.id === parseInt(questionId));
+            if (question && question.correctIndex === answerIndex) {
+                score++;
+            }
+        });
+        return { score, total: quiz.questions.length };
+    };
+
+    if (!quizState) {
+        return React.createElement('div', { className: "flex items-center justify-center h-screen bg-slate-900" }, React.createElement('div', { className: "text-xl" }, "Loading Quiz..."));
+    }
+
+    if (gameState === 'welcome') {
+        return (
+            React.createElement('div', { className: "flex flex-col items-center justify-center min-h-screen bg-slate-900 p-4 text-center" },
+                React.createElement('h1', { className: "text-4xl md:text-6xl font-bold text-cyan-400 mb-4" }, quiz.title),
+                React.createElement('p', { className: "text-lg md:text-xl text-slate-300 mb-8 max-w-2xl" },
+                    `Test your knowledge with ${quiz.questions.length} questions. Your progress is saved automatically.`
+                ),
+                React.createElement('div', { className: "flex flex-col sm:flex-row gap-4" },
+                    React.createElement('button', {
+                        onClick: handleStartNew,
+                        className: "bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-3 px-8 rounded-lg text-lg transition-transform transform hover:scale-105"
+                    }, savedStateExists ? "Start Over" : "Start Quiz"),
+                    savedStateExists && (
+                        React.createElement('button', {
+                            onClick: handleResume,
+                            className: "bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-8 rounded-lg text-lg transition-transform transform hover:scale-105"
+                        }, "Resume Quiz")
+                    )
+                )
+            )
+        );
+    }
+    
+    if (gameState === 'playing') {
+        return React.createElement(QuizScreen, { 
+                    quiz: quiz, 
+                    initialState: quizState, 
+                    onStateChange: saveState,
+                    onFinish: handleQuizFinish 
+                });
+    }
+
+    if (gameState === 'results') {
+        const { score, total } = calculateScore();
+        const percentage = total > 0 ? ((score / total) * 100).toFixed(1) : 0;
+
+        return (
+            React.createElement('div', { className: "flex items-center justify-center min-h-screen bg-slate-900 p-4" },
+                React.createElement(Modal, { isOpen: true, title: "Quiz Completed!" },
+                    React.createElement('div', { className: "text-center" },
+                        React.createElement('p', { className: "text-slate-300 text-xl mb-4" }, "You've completed the quiz!"),
+                        React.createElement('div', { className: "my-6" },
+                            React.createElement('p', { className: "text-5xl font-bold text-white" }, `${score} / ${total}`),
+                            React.createElement('p', { className: "text-2xl font-semibold text-cyan-400 mt-2" }, `${percentage}%`)
+                        ),
+                         React.createElement('button', {
+                            onClick: handleStartNew,
+                            className: "w-full bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-3 px-6 rounded-lg text-lg transition-transform transform hover:scale-105"
+                        }, "Take Again")
+                    )
+                )
+            )
+        );
+    }
+    
+    return null;
+};
+
+
+// --- Entry point from index.tsx ---
+const rootElement = document.getElementById('root');
+if (!rootElement) {
+  throw new Error("Could not find root element to mount to");
+}
+
+const root = ReactDOM.createRoot(rootElement);
+root.render(
+  React.createElement(React.StrictMode, null, React.createElement(App))
+);
+
+    </script>
+  <script type="module" src="/index.tsx"></script>
+</body>
+</html>
